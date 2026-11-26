@@ -44,8 +44,22 @@
     <div>carregant...</div>
   </div>
 
+  <!--error-->
+  <div v-if="error" style="font-size:larger;font-weight:bold;color:red">
+    error
+    <!--nota caducitat api-->
+    <p style="font-size:smaller;color:black">
+      L'accés a l'API de github probablement ha caducat.  Quan caduqui caldrà
+      generar un nou token d'accés des de l'usuari admin d'icra.  Instruccions:
+      "settings"/"developer settings"/"personal acces tokens"/"fine-grained
+      tokens".  L'organització icra no permet tokens fine-grained amb una durada
+      superior a 366 dies: posa "Expiration" a un any (o menys) abans de generar
+      el token.
+    </p>
+  </div>
+
   <!--taula repositoris-->
-  <div v-if="carregant==false">
+  <div v-if="carregant==false && !error">
     <table id=repos border=1 style="font-family:monospace">
       <thead><tr>
         <th><button :disabled="sorted_by=='name'"         @click="sort_repos_by('name')">nom</button></th>
@@ -124,13 +138,6 @@
     </table>
   </div>
 
-  <!--nota caducitat api-->
-  <p style="font-size:smaller">
-    <b>Nota</b>: l'accés a l'API de github caduca.  Quan
-    caduqui caldrà generar un nou token d'accés des de l'usuari admin d'icra.
-    Instruccions: "settings"/"developer settings"/"personal acces
-    tokens"/"fine-grained tokens".
-  </p>
 </div>
 
 <script>
@@ -139,6 +146,7 @@
       repos:[],//array a omplir via fetch() api
       sorted_by:"updated",//default sorting of repos
       carregant:true,//indicador "loading..."
+      error:false,//indicador d'error en les crides a l'api
     }},
 
     methods:{
@@ -221,6 +229,13 @@
 
 <script src="access_token.js"></script>
 <script type=module>/*secció fetch api github*/
+  //funció que mostra l'error quan falla una crida a l'api
+  function fetch_error(err){
+    console.error(err);
+    app.error=true;
+    app.carregant=false;
+  }
+
   //funció que llegeix repositoris github
   function fetch_repos(page){
     page=page||1;
@@ -249,12 +264,14 @@
         .then(r=>r.json())
         .then(arr=>{
           repo.contributors=arr;
-        });
+        })
+        .catch(fetch_error);
       });
 
       //next page
       fetch_repos(++page);
-    });
+    })
+    .catch(fetch_error);
   }
   fetch_repos();
 </script>
